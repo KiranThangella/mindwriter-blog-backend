@@ -1,0 +1,41 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mindwriter-worker",
+  "main": "src/index.ts",
+  // Pinned explicitly — without this, wrangler can silently pick the
+  // wrong Cloudflare account when the logged-in user has access to more
+  // than one, which is what caused the "KV namespace not found" deploy
+  // error (it was looking in a different account than the one this
+  // worker/KV namespace/D1 database actually live in).
+  "account_id": "7590f592261ae3eab071cc19cd7982ad",
+  "compatibility_date": "2026-06-22",
+  "compatibility_flags": ["nodejs_compat"],
+  "kv_namespaces": [
+    {
+      "binding": "MINDWRITER_CACHE",
+      "id": "b6185f4137a84d9eade1c7c7a3b01a79"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "COMMENTS_DB",
+      "database_name": "mindwriter-comments",
+      "database_id": "c21f2242-650c-408a-83fb-46b284393856"
+    }
+  ],
+  "triggers": {
+    // Every hour: 1) fetches news + generates draft articles, then
+    // 2) runs the automation pipeline on the oldest pending draft
+    // (see src/lib/automation-pipeline.ts). The pipeline's social-posting
+    // step needs these secrets set via `wrangler secret put <name>` —
+    // it's silently skipped (not an error) until they're all present:
+    //   TWITTER_API_KEY, TWITTER_API_SECRET,
+    //   TWITTER_ACCESS_TOKEN, TWITTER_ACCESS_TOKEN_SECRET,
+    //   FB_PAGE_ACCESS_TOKEN, FB_PAGE_ID
+    "crons": ["0 * * * *"]
+  },
+  "vars": {
+    "VITE_SANITY_PROJECT_ID": "5i75511p",
+    "VITE_SANITY_DATASET": "production"
+  }
+}
